@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今日穿搭助手 | Daily Outfit Assistant</title>
+<style>
+:root{
+  --bg:#f7f5f1; --card:#fffdf9; --text:#292724; --muted:#7d776f;
+  --line:#e9e2d8; --accent:#8f7b68; --accent2:#d8c8b8;
+  --good:#6f866f; --bad:#9b6f6f; --shadow:0 10px 30px rgba(70,55,40,.08);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans TC","Segoe UI",sans-serif}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{max-width:1180px;margin:auto;padding:22px}
+header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:22px}
+.brand h1{margin:0;font-size:26px}
+.brand p{margin:4px 0 0;color:var(--muted);font-size:13px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button,.chip,.secondary{border:1px solid var(--line);background:var(--card);color:var(--text);padding:9px 13px;border-radius:999px}
+nav button.active,.primary{background:var(--text);color:white;border-color:var(--text)}
+main>section{display:none}
+main>section.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:var(--shadow)}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.field input,.field select{width:100%;border:1px solid var(--line);background:white;border-radius:12px;padding:11px}
+.hero{display:grid;grid-template-columns:1.1fr 1.5fr;gap:18px}
+.weather{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+.weather .temp{font-size:38px;font-weight:700}
+.outfit-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.outfit-head h2{margin:0}
+.tag{display:inline-block;padding:5px 9px;border-radius:999px;background:#eee7df;color:#66594d;font-size:12px}
+.items{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:15px 0}
+.item-card{border:1px solid var(--line);border-radius:17px;padding:10px;background:#fff}
+.item-card img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;background:#eee9e2}
+.item-card .emoji{width:100%;aspect-ratio:1/1;border-radius:12px;background:#eee9e2;display:grid;place-items:center;font-size:42px}
+.item-card h3{font-size:14px;margin:9px 0 3px}
+.item-card small{color:var(--muted)}
+.reason{background:#f5f0e9;border-radius:16px;padding:14px;line-height:1.7;font-size:14px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.primary,.secondary,.danger{border-radius:12px;padding:11px 15px;border:1px solid var(--line)}
+.primary{background:var(--text)}
+.danger{background:#fff;color:var(--bad);border-color:#ead6d6}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+.wardrobe-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.clothing{position:relative}
+.clothing img,.clothing .emoji{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:14px;background:#eee9e2}
+.clothing .emoji{display:grid;place-items:center;font-size:42px}
+.clothing h3{margin:9px 0 4px;font-size:15px}
+.meta{font-size:12px;color:var(--muted);line-height:1.7}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.full{grid-column:1/-1}
+.preview{width:130px;height:130px;border-radius:16px;object-fit:cover;background:#eee9e2;display:block}
+.checkbox-list{display:flex;flex-wrap:wrap;gap:8px}
+.check{display:flex;align-items:center;gap:6px;border:1px solid var(--line);padding:8px 10px;border-radius:10px;background:#fff}
+.check input{accent-color:var(--text)}
+.history-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.history .date{font-size:12px;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:35px 10px}
+.modal{position:fixed;inset:0;background:rgba(30,25,20,.4);display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
+.modal.show{display:flex}
+.modal-box{width:min(650px,100%);max-height:90vh;overflow:auto;background:var(--card);border-radius:22px;padding:22px}
+.modal-top{display:flex;justify-content:space-between;align-items:center}
+.close{border:0;background:transparent;font-size:24px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#292724;color:white;padding:10px 16px;border-radius:999px;display:none;z-index:10}
+@media(max-width:850px){
+ .hero{grid-template-columns:1fr}.items{grid-template-columns:repeat(2,1fr)}
+ .wardrobe-grid{grid-template-columns:repeat(3,1fr)}.history-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px){
+ .app{padding:14px}.controls,.form-grid{grid-template-columns:1fr}
+ .wardrobe-grid{grid-template-columns:repeat(2,1fr)}.history-grid{grid-template-columns:1fr}
+ header{align-items:flex-start;flex-direction:column}.items{gap:8px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand">
+    <h1>✨ 今日穿搭助手</h1>
+    <p>你的衣櫃，今天由我來幫你搭配。</p>
+  </div>
+  <nav>
+    <button class="nav active" data-target="home">今日穿搭</button>
+    <button class="nav" data-target="wardrobe">我的衣櫃</button>
+    <button class="nav" data-target="preferences">我的偏好</button>
+    <button class="nav" data-target="history">穿搭紀錄</button>
+  </nav>
+</header>
+
+<main>
+<section id="home" class="active">
+  <div class="card controls">
+    <div class="field"><label>今日溫度（°C）</label><input id="temp" type="number" value="28"></div>
+    <div class="field"><label>天氣</label><select id="weather">
+      <option>☀️ 晴天</option><option>⛅ 多雲</option><option>🌧️ 下雨</option><option>⛈️ 雷雨</option><option>🌬️ 有風</option>
+    </select></div>
+    <div class="field"><label>今天的場合</label><select id="occasion">
+      <option>📚 上課</option><option>☕ 和朋友出去</option><option>🍽️ 吃飯／聚餐</option><option>💼 正式場合</option><option>🏃 運動</option><option>🏠 待在家</option><option>✨ 其他</option>
+    </select></div>
+  </div>
+
+  <div class="card hero">
+    <div>
+      <div class="weather"><div><div class="tag" id="styleTag">風格</div><div class="temp"><span id="showTemp">28</span>°C</div><div id="showWeather">☀️ 晴天</div></div><div style="font-size:48px">👗</div></div>
+      <div class="field"><label>指定一件衣服（可不選）</label><select id="fixedItem"><option value="">不指定，讓系統自由搭配</option></select></div>
+      <div class="field" style="margin-top:12px"><label>今天不想穿</label><div class="checkbox-list" id="avoidTypes"></div></div>
+      <div class="actions"><button class="primary" id="generate">✨ 幫我搭配</button><button class="secondary" id="reroll">🔄 換一套</button></div>
+    </div>
+    <div>
+      <div class="outfit-head"><h2>Today's Outfit</h2><span id="scoreTag" class="tag">—</span></div>
+      <div class="items" id="outfitItems"></div>
+      <div class="reason"><strong>💡 Why this outfit?</strong><br><span id="reason">設定好條件後，按「幫我搭配」開始。</span></div>
+      <div class="actions">
+        <button class="secondary" id="like">❤️ 喜歡</button>
+        <button class="secondary" id="neutral">😐 普通</button>
+        <button class="secondary" id="dislike">👎 不喜歡</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="wardrobe">
+  <div class="card">
+    <div class="outfit-head"><div><h2>👚 我的衣櫃</h2><p style="color:var(--muted)">把自己的衣服放進來，推薦才會越來越像你。</p></div><button class="primary" id="addBtn">＋ 新增衣物</button></div>
+    <div class="filters" style="margin-top:16px">
+      <button class="chip filter active" data-filter="全部">全部</button><button class="chip filter" data-filter="上衣">上衣</button><button class="chip filter" data-filter="下身">下身</button><button class="chip filter" data-filter="鞋子">鞋子</button><button class="chip filter" data-filter="配件">配件</button>
+    </div>
+    <div class="wardrobe-grid" id="wardrobeGrid"></div>
+  </div>
+</section>
+
+<section id="preferences">
+  <div class="card">
+    <h2>⚙️ 我的偏好</h2>
+    <p style="color:var(--muted)">建立你自己的風格與不想碰的選項。</p>
+    <div class="form-grid">
+      <div class="field full"><label>我的風格（可自行輸入，逗號分隔）</label><input id="stylesInput" placeholder="例如：簡約, 日系, 可愛, 休閒"></div>
+      <div class="field"><label>今天偏好的風格</label><select id="styleSelect"></select></div>
+      <div class="field"><label>不喜歡的顏色（逗號分隔）</label><input id="avoidColors" placeholder="例如：紅色, 黃色"></div>
+      <div class="field full"><label>不想穿的類型</label><div class="checkbox-list" id="prefAvoidTypes"></div></div>
+    </div>
+    <div class="actions"><button class="primary" id="savePrefs">儲存偏好</button></div>
+  </div>
+</section>
+
+<section id="history">
+  <div class="card">
+    <div class="outfit-head"><div><h2>📅 穿搭紀錄</h2><p style="color:var(--muted)">看看最近穿過什麼，避免每天都穿同一套。</p></div><button class="danger" id="clearHistory">清除紀錄</button></div>
+    <div class="history-grid" id="historyGrid" style="margin-top:16px"></div>
+  </div>
+</section>
+</main>
+</div>
+
+<div class="modal" id="modal">
+<div class="modal-box">
+  <div class="modal-top"><h2>＋ 新增衣物</h2><button class="close" id="closeModal">×</button></div>
+  <form id="itemForm">
+    <div class="form-grid">
+      <div class="field"><label>衣物名稱</label><input id="itemName" required placeholder="例如：白色 T-shirt"></div>
+      <div class="field"><label>類別</label><select id="itemType"><option>上衣</option><option>下身</option><option>鞋子</option><option>配件</option></select></div>
+      <div class="field"><label>顏色</label><select id="itemColor">
+        <option>白色</option><option>黑色</option><option>灰色</option><option>米色</option><option>棕色</option><option>藍色</option><option>淺藍色</option><option>綠色</option><option>紅色</option><option>黃色</option><option>粉色</option><option>紫色</option><option>橘色</option><option>其他</option>
+      </select></div>
+      <div class="field"><label>款式</label><input id="itemStyle" placeholder="例如：寬鬆、合身、牛仔、運動"></div>
+      <div class="field"><label>風格（可多個）</label><input id="itemVibe" placeholder="例如：休閒, 簡約"></div>
+      <div class="field"><label>厚度／保暖程度</label><select id="itemWarm"><option value="1">很薄</option><option value="2">薄</option><option value="3" selected>普通</option><option value="4">厚</option><option value="5">很厚</option></select></div>
+      <div class="field full"><label>衣物圖片</label><input id="itemImage" type="file" accept="image/*"><img id="preview" class="preview" style="margin-top:10px" alt="預覽"></div>
+    </div>
+    <div class="actions"><button class="primary" type="submit">加入我的衣櫃</button></div>
+  </form>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY="dailyOutfitAssistant_v1";
+const defaults=[
+ {id:"d1",name:"白色 T-shirt",type:"上衣",color:"白色",style:"短袖、休閒",vibe:["休閒","簡約","日系"],warm:1,emoji:"👕"},
+ {id:"d2",name:"淺藍牛仔褲",type:"下身",color:"淺藍色",style:"牛仔、直筒",vibe:["休閒","日系"],warm:3,emoji:"👖"},
+ {id:"d3",name:"黑色長褲",type:"下身",color:"黑色",style:"合身、長褲",vibe:["簡約","正式"],warm:3,emoji:"👖"},
+ {id:"d4",name:"米色襯衫",type:"上衣",color:"米色",style:"襯衫、合身",vibe:["簡約","文青","正式"],warm:2,emoji:"👔"},
+ {id:"d5",name:"灰色運動上衣",type:"上衣",color:"灰色",style:"運動、寬鬆",vibe:["運動","休閒"],warm:2,emoji:"👕"},
+ {id:"d6",name:"卡其短褲",type:"下身",color:"棕色",style:"短褲、寬鬆",vibe:["休閒","日系"],warm:1,emoji:"🩳"},
+ {id:"d7",name:"白色球鞋",type:"鞋子",color:"白色",style:"球鞋",vibe:["休閒","簡約","運動"],warm:1,emoji:"👟"},
+ {id:"d8",name:"黑色球鞋",type:"鞋子",color:"黑色",style:"球鞋",vibe:["休閒","運動"],warm:1,emoji:"👟"},
+ {id:"d9",name:"棕色帆布包",type:"配件",color:"棕色",style:"帆布、日常",vibe:["休閒","日系","文青"],warm:1,emoji:"👜"},
+ {id:"d10",name:"黑色小包",type:"配件",color:"黑色",style:"簡約",vibe:["簡約","正式"],warm:1,emoji:"👜"}
+];
+let state=JSON.parse(localStorage.getItem(KEY)||"null")||{
+ items:defaults,prefs:{styles:["休閒","簡約","日系"],selectedStyle:"休閒",avoidColors:[],avoidTypes:[]},
+ history:[],current:null
+};
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function toast(t){const e=document.getElementById("toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",1800)}
+function nav(){
+ document.querySelectorAll(".nav").forEach(b=>b.onclick=()=>{document.querySelectorAll(".nav").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.querySelectorAll("main>section").forEach(s=>s.classList.remove("active"));document.getElementById(b.dataset.target).classList.add("active");})
+}
+function fileToDataURL(file){return new Promise((res,rej)=>{if(!file)return res("");const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)})}
+function imgHTML(x){
+ return x.image?`<img src="${x.image}" alt="${x.name}">`:`<div class="emoji">${x.emoji||"👕"}</div>`;
+}
+function tempScore(x,t){
+ let ideal=x.warm||3, target=t>=30?1:t>=25?2:t>=20?3:t>=15?4:5;
+ return Math.max(0,25-Math.abs(ideal-target)*8);
+}
+function colorScore(a,b){
+ const pairs=[["白色","黑色"],["白色","藍色"],["白色","淺藍色"],["白色","米色"],["白色","棕色"],["黑色","米色"],["黑色","灰色"],["黑色","紅色"],["米色","棕色"],["米色","藍色"],["棕色","綠色"],["藍色","淺藍色"]];
+ if(a===b)return 13;
+ if(pairs.some(p=>(p[0]===a&&p[1]===b)||(p[0]===b&&p[1]===a)))return 15;
+ const neutrals=["白色","黑色","灰色","米色","棕色"];
+ if(neutrals.includes(a)||neutrals.includes(b))return 10;
+ return 4;
+}
+function vibeScore(x,style){return style&&x.vibe?.includes(style)?18:0}
+function occasionScore(x,o){
+ const s=(x.style+" "+x.vibe.join(" ")).toLowerCase();
+ if(o.includes("運動")) return s.includes("運動")?20:(s.includes("正式")?-5:7);
+ if(o.includes("正式")) return s.includes("正式")||s.includes("襯衫")?20:(s.includes("運動")?-10:5);
+ if(o.includes("上課")) return s.includes("休閒")||s.includes("簡約")?14:7;
+ if(o.includes("朋友")||o.includes("吃飯")) return s.includes("休閒")||s.includes("日系")||s.includes("可愛")?14:8;
+ return 8;
+}
+function buildCombos(items){
+ const tops=items.filter(x=>x.type==="上衣"), bottoms=items.filter(x=>x.type==="下身"), shoes=items.filter(x=>x.type==="鞋子"), acc=items.filter(x=>x.type==="配件");
+ const fixed=document.getElementById("fixedItem").value;
+ const fixedObj=items.find(x=>x.id===fixed);
+ const topPool=fixedObj?.type==="上衣"? [fixedObj]:tops;
+ const bottomPool=fixedObj?.type==="下身"? [fixedObj]:bottoms;
+ const shoePool=fixedObj?.type==="鞋子"? [fixedObj]:shoes;
+ const accPool=fixedObj?.type==="配件"? [fixedObj]:acc;
+ const all=[topPool,bottomPool,shoePool,accPool];
+ if(all.some(a=>!a.length))return [];
+ const t=Number(document.getElementById("temp").value)||25, o=document.getElementById("occasion").value, style=state.prefs.selectedStyle;
+ const avoidT=state.prefs.avoidTypes||[], avoidC=state.prefs.avoidColors||[];
+ const recent=state.history.slice(0,7).map(h=>h.ids.join("|"));
+ const combos=[];
+ for(const top of topPool)for(const bottom of bottomPool)for(const shoe of shoePool)for(const ac of accPool){
+   const arr=[top,bottom,shoe,ac];
+   if(arr.some(x=>avoidT.includes(x.type)||avoidC.includes(x.color)))continue;
+   let score=55;
+   score+=tempScore(top,t)+tempScore(bottom,t)*.7+tempScore(shoe,t)*.25;
+   score+=colorScore(top.color,bottom.color);
+   score+=colorScore(top.color,shoe.color)*.35;
+   score+=colorScore(bottom.color,ac.color)*.2;
+   score+=vibeScore(top,style)+vibeScore(bottom,style)*.8+vibeScore(shoe,style)*.4+vibeScore(ac,style)*.3;
+   arr.forEach(x=>score+=occasionScore(x,o)*.3);
+   if(recent.includes(arr.map(x=>x.id).join("|")))score-=28;
+   const key=arr.map(x=>x.id).join("|");
+   score+=Math.random()*5;
+   combos.push({arr,score,key});
+ }
+ return combos.sort((a,b)=>b.score-a.score);
+}
+function generate(){
+ const combos=buildCombos(state.items);
+ if(!combos.length){renderOutfit(null);toast("衣櫃中需要至少有上衣、下身、鞋子與配件。");return}
+ const chosen=combos[0];state.current=chosen;save();renderOutfit(chosen);
+}
+function renderOutfit(c){
+ const box=document.getElementById("outfitItems");
+ if(!c){box.innerHTML='<div class="empty" style="grid-column:1/-1">衣櫃資料不足，先新增一些衣物吧！</div>';document.getElementById("scoreTag").textContent="—";return}
+ box.innerHTML=c.arr.map(x=>`<div class="item-card">${imgHTML(x)}<h3>${x.name}</h3><small>${x.type} · ${x.color}</small></div>`).join("");
+ document.getElementById("scoreTag").textContent=`搭配分數 ${Math.round(c.score)}`;
+ document.getElementById("showTemp").textContent=document.getElementById("temp").value;
+ document.getElementById("showWeather").textContent=document.getElementById("weather").value;
+ document.getElementById("styleTag").textContent="✨ "+state.prefs.selectedStyle;
+ const [t,b,s,a]=c.arr;
+ const reasons=[];
+ const temp=Number(document.getElementById("temp").value)||25;
+ reasons.push(temp>=30?"薄款搭配可以減少悶熱感":temp>=25?"輕薄上衣搭配適合今天的溫度":temp>=20?"長短袖與薄長褲都很適合今天":"保暖單品能更適合目前的低溫");
+ if(colorScore(t.color,b.color)>=13)reasons.push(`${t.color}和${b.color}的配色協調、清爽`);
+ if(state.prefs.selectedStyle && c.arr.some(x=>x.vibe?.includes(state.prefs.selectedStyle)))reasons.push(`整體符合你今天選擇的「${state.prefs.selectedStyle}」風格`);
+ reasons.push(`${document.getElementById("occasion").value.replace(/^.. /,"")}的場合也不會太突兀`);
+ document.getElementById("reason").textContent=reasons.slice(0,3).join("；")+"。";
+}
+function renderWardrobe(filter="全部"){
+ const grid=document.getElementById("wardrobeGrid"), arr=state.items.filter(x=>filter==="全部"||x.type===filter);
+ if(!arr.length){grid.innerHTML='<div class="empty" style="grid-column:1/-1">目前沒有這類衣物。</div>';return}
+ grid.innerHTML=arr.map(x=>`<div class="card clothing">${imgHTML(x)}<h3>${x.name}</h3><div class="meta">${x.type} · ${x.color}<br>${x.style||"未設定款式"}<br>${(x.vibe||[]).join("、")||"未設定風格"}</div><div class="actions"><button class="danger" onclick="removeItem('${x.id}')">刪除</button></div></div>`).join("");
+}
+function removeItem(id){state.items=state.items.filter(x=>x.id!==id);save();renderAll();toast("已刪除衣物")}
+function renderSelects(){
+ const f=document.getElementById("fixedItem");f.innerHTML='<option value="">不指定，讓系統自由搭配</option>'+state.items.map(x=>`<option value="${x.id}">${x.type}｜${x.name}</option>`).join("");
+ const ss=document.getElementById("styleSelect");ss.innerHTML=(state.prefs.styles||["休閒"]).map(x=>`<option>${x}</option>`).join("");ss.value=state.prefs.selectedStyle||state.prefs.styles[0];
+ document.getElementById("stylesInput").value=(state.prefs.styles||[]).join(", ");
+ document.getElementById("avoidColors").value=(state.prefs.avoidColors||[]).join(", ");
+}
+function renderAvoids(){
+ const types=["上衣","下身","鞋子","配件"];
+ const html=types.map(x=>`<label class="check"><input type="checkbox" value="${x}"> ${x}</label>`).join("");
+ document.getElementById("avoidTypes").innerHTML=html;document.getElementById("prefAvoidTypes").innerHTML=html;
+ document.querySelectorAll("#avoidTypes input").forEach(i=>i.checked=state.prefs.avoidTypes.includes(i.value));
+ document.querySelectorAll("#prefAvoidTypes input").forEach(i=>i.checked=state.prefs.avoidTypes.includes(i.value));
+}
+function renderHistory(){
+ const g=document.getElementById("historyGrid");
+ if(!state.history.length){g.innerHTML='<div class="empty" style="grid-column:1/-1">還沒有穿搭紀錄。喜歡或完成一次推薦後，就會出現在這裡。</div>';return}
+ g.innerHTML=state.history.slice(0,15).map(h=>`<div class="card history"><div class="date">${h.date} · ${h.weather} · ${h.temp}°C</div><h3>${h.style} · ${h.occasion}</h3><div class="meta">${h.names.join(" ＋ ")}</div><div style="margin-top:8px">${h.feedback==="like"?"❤️ 喜歡":h.feedback==="dislike"?"👎 不喜歡":"😐 普通"}</div></div>`).join("");
+}
+function renderAll(){renderSelects();renderAvoids();renderWardrobe();renderHistory();if(state.current)renderOutfit(state.current)}
+document.getElementById("addBtn").onclick=()=>document.getElementById("modal").classList.add("show");
+document.getElementById("closeModal").onclick=()=>document.getElementById("modal").classList.remove("show");
+document.getElementById("itemImage").onchange=async e=>{const f=e.target.files[0];if(f)document.getElementById("preview").src=await fileToDataURL(f)};
+document.getElementById("itemForm").onsubmit=async e=>{
+ e.preventDefault();
+ const image=await fileToDataURL(document.getElementById("itemImage").files[0]);
+ const vibes=document.getElementById("itemVibe").value.split(",").map(x=>x.trim()).filter(Boolean);
+ state.items.push({id:"u"+Date.now(),name:document.getElementById("itemName").value.trim(),type:document.getElementById("itemType").value,color:document.getElementById("itemColor").value,style:document.getElementById("itemStyle").value.trim(),vibe:vibes,warm:Number(document.getElementById("itemWarm").value),image,emoji:"👕"});
+ save();e.target.reset();document.getElementById("preview").removeAttribute("src");document.getElementById("modal").classList.remove("show");renderAll();toast("衣物已加入衣櫃 ✨");
+};
+document.getElementById("generate").onclick=generate;
+document.getElementById("reroll").onclick=generate;
+document.getElementById("temp").oninput=()=>{document.getElementById("showTemp").textContent=document.getElementById("temp").value};
+document.getElementById("weather").onchange=()=>document.getElementById("showWeather").textContent=document.getElementById("weather").value;
+document.querySelectorAll(".filter").forEach(b=>b.onclick=()=>{document.querySelectorAll(".filter").forEach(x=>x.classList.remove("active"));b.classList.add("active");renderWardrobe(b.dataset.filter)});
+document.getElementById("savePrefs").onclick=()=>{
+ const styles=document.getElementById("stylesInput").value.split(",").map(x=>x.trim()).filter(Boolean);
+ state.prefs.styles=styles.length?styles:["休閒"];
+ state.prefs.selectedStyle=document.getElementById("styleSelect").value;
+ state.prefs.avoidColors=document.getElementById("avoidColors").value.split(",").map(x=>x.trim()).filter(Boolean);
+ state.prefs.avoidTypes=[...document.querySelectorAll("#prefAvoidTypes input:checked")].map(x=>x.value);
+ save();renderAll();toast("偏好已儲存 ✨");
+};
+function feedback(type){
+ if(!state.current)return toast("先生成一套穿搭吧！");
+ const t=Number(document.getElementById("temp").value)||25,o=document.getElementById("occasion").value;
+ const h={date:new Date().toLocaleDateString("zh-TW"),temp:t,weather:document.getElementById("weather").value,occasion:o,style:state.prefs.selectedStyle,names:state.current.arr.map(x=>x.name),ids:state.current.arr.map(x=>x.id),feedback:type};
+ state.history.unshift(h);state.history=state.history.slice(0,30);save();renderHistory();toast(type==="like"?"已記住你的喜好 ❤️":type==="dislike"?"收到，下次會降低類似搭配":"已記錄這次穿搭");
+}
+document.getElementById("like").onclick=()=>feedback("like");
+document.getElementById("neutral").onclick=()=>feedback("neutral");
+document.getElementById("dislike").onclick=()=>feedback("dislike");
+document.getElementById("clearHistory").onclick=()=>{if(confirm("確定要清除所有穿搭紀錄嗎？")){state.history=[];save();renderHistory();toast("紀錄已清除")}};
+nav();renderAll();
+</script>
+</body>
+</html>
